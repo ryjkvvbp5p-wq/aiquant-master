@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>AI量化大师</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef4ff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px 16px 40px}.wrap{max-width:720px;margin:auto}h1{font-size:27px;margin:8px 0}p{color:#9fb0c8;line-height:1.6}.panel{background:#141f31;border:1px solid #26364d;border-radius:16px;padding:17px;margin:14px 0}.status{color:#f6c86a}.btn{background:#2e7cf6;color:white;border:0;border-radius:12px;padding:13px 17px;font-size:16px;width:100%;font-weight:700}.item{padding:13px 0;border-top:1px solid #29384c}.muted{color:#91a2ba;font-size:13px}.tag{color:#70d6a3}.price{font-size:20px;font-weight:700}footer{font-size:12px;color:#8091aa;line-height:1.6}</style></head>
+<body><main class="wrap"><h1>AI量化大师</h1><p>你的 A 股行情与盘前观察助手</p>
+<section class="panel"><div>行情连接：<b id="status" class="status">正在检查…</b></div><p id="updated" class="muted">等待连接后台</p><button class="btn" onclick="refreshAll()">刷新行情与候选股</button></section>
+<section class="panel"><h3>盘前候选观察</h3><div id="candidates"><p>正在读取候选数据…</p></div></section>
+<section class="panel"><h3>行情快照</h3><div id="quotes"><p>正在读取行情…</p></div></section><footer>候选股仅供研究观察，不构成买入指令。行情可能延迟；交易前请核实证券交易软件中的实时数据。</footer></main>
+<script>
+async function get(path){const r=await fetch(path);if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
+function n(v){return v==null?"—":Number(v).toLocaleString("zh-CN",{maximumFractionDigits:2})}
+async function refreshAll(){
+try{const h=await get("/api/health");document.getElementById("status").textContent=h.message||"已连接";document.getElementById("status").className="tag";document.getElementById("updated").textContent="数据状态："+(h.data_status||"后台正常")}catch(e){document.getElementById("status").textContent="后台尚未连接";document.getElementById("updated").textContent="部署后台后即可读取真实行情"}
+try{const d=await get("/api/candidates");document.getElementById("candidates").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+' '+(x.name||"")+'</b><div class="muted">'+(x.reason||"观察条件符合")+'</div><span class="price">'+n(x.close)+'</span>　'+n(x.pct_chg)+'%</div>').join("")||"<p>暂无候选数据</p>"}catch(e){document.getElementById("candidates").innerHTML="<p>候选数据暂不可用，请先完成后台部署。</p>"}
+try{const d=await get("/api/quotes");document.getElementById("quotes").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+'</b>　'+n(x.price)+'　'+n(x.pct)+'%</div>').join("")||"<p>暂无行情快照</p>"}catch(e){document.getElementById("quotes").innerHTML="<p>行情暂不可用。</p>"}
+}refreshAll();
+</script></body></html>

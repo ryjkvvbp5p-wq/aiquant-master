@@ -4,7 +4,7 @@
 <body><main class="wrap"><h1>AI量化大师</h1><p>你的 A 股行情与盘前观察助手</p>
 <section class="panel"><div>行情连接：<b id="status" class="status">正在检查…</b></div><p id="updated" class="muted">等待连接后台</p><button class="btn" onclick="refreshAll()">刷新行情与候选股</button></section>
 <section class="panel"><h3>盘前候选观察</h3><div id="candidates"><p>正在读取候选数据…</p></div></section>
-<section class="panel"><h3>行情快照</h3><div id="quotes"><p>正在读取行情…</p></div></section><footer>候选股仅供研究观察，不构成买入指令。行情可能延迟；交易前请核实证券交易软件中的实时数据。</footer></main>
+<section class="panel"><h3>知行合一战法 · 策略信号</h3><p class="muted">白黄线趋势、首次回踩、缩量及J值过滤。使用日线数据；阈值含暂定定义。</p><button class="btn" onclick="refreshZhixing()">扫描知行合一信号</button><div id="zhixing"><p>点击扫描后读取策略观察结果。</p></div></section>\n<section class="panel"><h3>行情快照</h3><div id="quotes"><p>正在读取行情…</p></div></section><footer>候选股仅供研究观察，不构成买入指令。行情可能延迟；交易前请核实证券交易软件中的实时数据。</footer></main>
 <script>
 async function get(path){const r=await fetch(path);if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
 function n(v){return v==null?"—":Number(v).toLocaleString("zh-CN",{maximumFractionDigits:2})}
@@ -12,5 +12,15 @@ async function refreshAll(){
 try{const h=await get("/api/health");document.getElementById("status").textContent=h.message||"已连接";document.getElementById("status").className="tag";document.getElementById("updated").textContent="数据状态："+(h.data_status||"后台正常")}catch(e){document.getElementById("status").textContent="后台尚未连接";document.getElementById("updated").textContent="部署后台后即可读取真实行情"}
 try{const d=await get("/api/candidates");document.getElementById("candidates").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+' '+(x.name||"")+'</b><div class="muted">'+(x.reason||"观察条件符合")+'</div><span class="price">'+n(x.close)+'</span>　'+n(x.pct_chg)+'%</div>').join("")||"<p>暂无候选数据</p>"}catch(e){document.getElementById("candidates").innerHTML="<p>候选数据暂不可用，请先完成后台部署。</p>"}
 try{const d=await get("/api/quotes");document.getElementById("quotes").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+'</b>　'+n(x.price)+'　'+n(x.pct)+'%</div>').join("")||"<p>暂无行情快照</p>"}catch(e){document.getElementById("quotes").innerHTML="<p>行情暂不可用。</p>"}
+async function refreshZhixing(){
+ const box=document.getElementById("zhixing");box.innerHTML="<p>正在计算历史指标，请稍候…</p>";
+ try{
+  const d=await get("/api/zhixing");
+  if(d.market_filter===false){box.innerHTML="<p>"+(d.message||"大盘条件不满足")+"</p>";return}
+  const items=d.items||[];
+  box.innerHTML=(d.message?'<p class="muted">'+d.message+'</p>':"")+
+   (items.map(x=>'<div class="item"><b>'+x.ts_code+' '+(x.name||"")+'</b><div class="muted">'+x.reason+'</div><span class="price">'+n(x.close)+'</span>　J值 '+n(x.j)+'　量比 '+n(x.volume_ratio)+'<div class="muted">黄线 '+n(x.yellow)+'｜白线 '+n(x.white)+'｜日期 '+x.trade_date+'</div></div>').join("")||"<p>本次扫描没有符合条件的观察标的。</p>");
+ }catch(e){box.innerHTML="<p>策略数据暂不可用，请检查后台部署和Tushare权限。</p>"}
+}
 }refreshAll();
 </script></body></html>

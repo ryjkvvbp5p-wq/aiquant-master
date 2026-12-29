@@ -68,7 +68,7 @@ def candidates():
 def zhixing_candidates():
     """知行合一策略观察信号；使用最近完整日线，非实时买卖指令。"""
     try:
-        from backend.zhixing import screen_history
+        from backend.zhixing import screen_history, add_indicators
         latest = latest_daily()
         if latest.empty:
             return {"items": [], "message": "暂无最新交易日数据"}
@@ -82,8 +82,8 @@ def zhixing_candidates():
                          "trade_date,open,high,low,close,vol")
         if market.empty:
             return {"items": [], "message": "无法取得沪深300历史数据，暂不生成信号"}
-        market_signal = screen_history(market)
-        market_ok = bool(market_signal is not None and market_signal.get("white", 0) > market_signal.get("yellow", 0))
+        market_calc = add_indicators(market).dropna(subset=["white", "yellow"])
+        market_ok = bool(len(market_calc) and float(market_calc.iloc[-1]["white"]) > float(market_calc.iloc[-1]["yellow"]))
         if not market_ok:
             return {"items": [], "market_filter": False, "message": "大盘白线未站上黄线，策略暂停"}
         names = dict(zip(latest["ts_code"].astype(str), latest["name"].fillna("").astype(str)))

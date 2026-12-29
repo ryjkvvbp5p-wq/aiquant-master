@@ -12,6 +12,7 @@ async function refreshAll(){
 try{const h=await get("/api/health");document.getElementById("status").textContent=h.message||"已连接";document.getElementById("status").className="tag";document.getElementById("updated").textContent="数据状态："+(h.data_status||"后台正常")}catch(e){document.getElementById("status").textContent="后台尚未连接";document.getElementById("updated").textContent="部署后台后即可读取真实行情"}
 try{const d=await get("/api/candidates");document.getElementById("candidates").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+' '+(x.name||"")+'</b><div class="muted">'+(x.reason||"观察条件符合")+'</div><span class="price">'+n(x.close)+'</span>　'+n(x.pct_chg)+'%</div>').join("")||"<p>暂无候选数据</p>"}catch(e){document.getElementById("candidates").innerHTML="<p>候选数据暂不可用，请先完成后台部署。</p>"}
 try{const d=await get("/api/quotes");document.getElementById("quotes").innerHTML=(d.items||[]).map(x=>'<div class="item"><b>'+x.ts_code+'</b>　'+n(x.price)+'　'+n(x.pct)+'%</div>').join("")||"<p>暂无行情快照</p>"}catch(e){document.getElementById("quotes").innerHTML="<p>行情暂不可用。</p>"}
+}
 async function refreshZhixing(){
  const box=document.getElementById("zhixing");box.innerHTML="<p>正在计算历史指标，请稍候…</p>";
  try{
@@ -22,5 +23,5 @@ async function refreshZhixing(){
    (items.map(x=>'<div class="item"><b>'+x.ts_code+' '+(x.name||"")+'</b><div class="muted">'+x.reason+'</div><span class="price">'+n(x.close)+'</span>　J值 '+n(x.j)+'　量比 '+n(x.volume_ratio)+'<div class="muted">黄线 '+n(x.yellow)+'｜白线 '+n(x.white)+'｜日期 '+x.trade_date+'</div></div>').join("")||"<p>本次扫描没有符合条件的观察标的。</p>");
  }catch(e){box.innerHTML="<p>策略数据暂不可用，请检查后台部署和Tushare权限。</p>"}
 }
-}refreshAll();
+refreshAll();
 </script></body></html>

@@ -109,3 +109,45 @@ def quotes():
 @app.get("/api/config")
 def config():
     return {"token_configured": bool(TOKEN), "provider":"Tushare Pro"}
+
+
+@app.get("/api/risk")
+def risk_calculator(
+    price: float,
+    stop_pct: float = 5.0,
+    capital: float = 20000.0,
+    allocation_pct: float = 25.0,
+    max_loss_pct: float = 1.0
+):
+    """A-share position sizing helper; estimates only, never places orders."""
+    if price <= 0:
+        return {"ok": False, "message": "price 必须大于 0"}
+    if not (0 < stop_pct < 100):
+        return {"ok": False, "message": "stop_pct 必须在 0 到 100 之间"}
+    if capital <= 0 or not (0 < allocation_pct <= 100) or not (0 < max_loss_pct <= 100):
+        return {"ok": False, "message": "capital、allocation_pct、max_loss_pct 参数无效"}
+    budget = capital * allocation_pct / 100.0
+    risk_budget = capital * max_loss_pct / 100.0
+    per_share_loss = price * stop_pct / 100.0
+    max_shares_by_budget = int(budget // price)
+    max_shares_by_risk = int(risk_budget // per_share_loss)
+    shares = min(max_shares_by_budget, max_shares_by_risk)
+    shares = (shares // 100) * 100
+    amount = round(shares * price, 2)
+    estimated_loss = round(shares * per_share_loss, 2)
+    return {
+        "ok": True,
+        "capital": round(capital, 2),
+        "allocation_pct": allocation_pct,
+        "budget_limit": round(budget, 2),
+        "max_loss_pct": max_loss_pct,
+        "risk_budget": round(risk_budget, 2),
+        "price": price,
+        "stop_pct": stop_pct,
+        "shares": shares,
+        "estimated_amount": amount,
+        "estimated_loss": estimated_loss,
+        "cash_remaining": round(capital - amount, 2),
+        "lot_size": 100,
+        "message": "按A股100股整数倍估算；未计费用、滑点、跳空及涨跌停影响，不构成买卖指令"
+    }

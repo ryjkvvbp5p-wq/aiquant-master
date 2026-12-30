@@ -68,7 +68,7 @@ def candidates():
 def zhixing_candidates():
     """知行合一策略观察信号；使用最近完整日线，非实时买卖指令。"""
     try:
-        from backend.zhixing import screen_history, add_indicators
+        from backend.zhixing import screen_history
         latest = latest_daily()
         if latest.empty:
             return {"items": [], "message": "暂无最新交易日数据"}
@@ -77,15 +77,6 @@ def zhixing_candidates():
         universe = latest.sort_values("amount", ascending=False).head(20)
         start = (datetime.now() - timedelta(days=230)).strftime("%Y%m%d")
         end = datetime.now().strftime("%Y%m%d")
-        # 大盘环境以沪深300指数作暂定代理；视频没有指定指数。
-        market = tushare("index_daily", {"ts_code":"000300.SH", "start_date":start, "end_date":end},
-                         "trade_date,open,high,low,close,vol")
-        if market.empty:
-            return {"items": [], "message": "无法取得沪深300历史数据，暂不生成信号"}
-        market_calc = add_indicators(market).dropna(subset=["white", "yellow"])
-        market_ok = bool(len(market_calc) and float(market_calc.iloc[-1]["white"]) > float(market_calc.iloc[-1]["yellow"]))
-        if not market_ok:
-            return {"items": [], "market_filter": False, "message": "大盘白线未站上黄线，策略暂停"}
         names = dict(zip(latest["ts_code"].astype(str), latest["name"].fillna("").astype(str)))
         items = []
         errors = 0
@@ -99,9 +90,8 @@ def zhixing_candidates():
                     items.append(signal)
             except Exception:
                 errors += 1
-        return {"items":items, "market_filter":True, "market_index":"000300.SH",
-                "universe_size":len(universe), "history_errors":errors,
-                "data_type":"daily", "message":"历史日线策略观察信号；不是实时行情或自动下单"}
+        return {"items":items, "universe_size":len(universe), "history_errors":errors,
+                "data_type":"daily", "message":"已取消大盘白黄线过滤；仅按个股策略条件筛选历史日线观察信号，不是实时行情或自动下单"}
     except Exception as e:
         return {"items": [], "error": str(e)[:200]}
 
